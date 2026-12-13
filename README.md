@@ -1,3 +1,4 @@
+[![M8ven Score](https://m8ven.ai/badge/mcp/redhwanadel-text2sql-agent-n2x7ge?v=250928dbda00dc3ea3203547cfcf6e21)](https://m8ven.ai/mcp/redhwanadel-text2sql-agent-n2x7ge?s=readme)
 # Agentic RAG Text-to-SQL (Reflection Agent)
 
 نظام Text-to-SQL "وكيل" (agentic) يعتمد على:
