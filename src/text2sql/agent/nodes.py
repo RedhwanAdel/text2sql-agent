@@ -48,7 +48,7 @@ def _tool_text(raw) -> str:
 
 
 async def retrieve_schema_node(state: AgentState, tools, llm) -> AgentState:
-    logger.info(f"[retrieve_schema] question={state['question']!r}")
+    logger.info("[retrieve_schema] retrieving schema for question (%d characters)", len(state["question"]))
     raw = await tools["search_schema"].ainvoke({"query": state["question"], "k": 10})
     schema = _tool_text(raw)
     logger.info(f"[retrieve_schema] retrieved {schema.count('Table:')} table(s) (seed)")
@@ -89,7 +89,7 @@ async def generate_sql_node(state: AgentState, tools, llm) -> AgentState:
             else:
                 raw = await tool.ainvoke(call["args"])
                 result_text = _tool_text(raw)
-            logger.info(f"[generate_sql] tool_call round={round_i+1} tool={call['name']} args={call['args']}")
+            logger.info("[generate_sql] tool call round=%d tool=%s", round_i + 1, call["name"])
             tool_trace.append({"tool": call["name"], "args": call["args"], "result": result_text})
             if call["name"] in ("search_schema", "get_table_schema"):
                 discovered_chunks.append(result_text)
@@ -99,7 +99,7 @@ async def generate_sql_node(state: AgentState, tools, llm) -> AgentState:
         response = await llm.ainvoke(messages)
 
     sql = _extract_sql(response.content)
-    logger.info(f"[generate_sql] iteration={iteration} tool_calls={len(tool_trace)} sql={sql!r}")
+    logger.info("[generate_sql] iteration=%d tool_calls=%d", iteration, len(tool_trace))
 
     # دمج أي جداول اكتُشفت أثناء الاستكشاف مع السياق الأساسي، حتى يستفيد منها critique/reflect لاحقاً
     merged_context = seed_context
@@ -132,7 +132,7 @@ async def validate_execute_node(state: AgentState, tools, llm) -> AgentState:
     history = list(state.get("history", []))
 
     if text.startswith("ERROR:"):
-        logger.warning(f"[validate_execute] execution error: {text}")
+        logger.warning("[validate_execute] execution failed")
         history[-1]["error"] = text
         return {**state, "is_valid": False, "error": text, "history": history}
 
@@ -140,7 +140,7 @@ async def validate_execute_node(state: AgentState, tools, llm) -> AgentState:
         data = json.loads(text)
     except json.JSONDecodeError as e:
         err = f"ERROR: تعذّر تفسير نتيجة الأداة كـ JSON: {e}"
-        logger.warning(f"[validate_execute] {err}")
+        logger.warning("[validate_execute] result was not valid JSON")
         history[-1]["error"] = err
         return {**state, "is_valid": False, "error": err, "history": history}
 
@@ -175,7 +175,7 @@ async def critique_node(state: AgentState, tools, llm) -> AgentState:
         logger.info("[critique] ok=True")
         return {**state, "history": history}
 
-    logger.warning(f"[critique] ok=False reason={reason}")
+    logger.warning("[critique] ok=False")
     critique_error = f"مراجعة دلالية: {reason}"
     if history:
         history[-1]["error"] = critique_error
@@ -191,7 +191,7 @@ async def reflect_node(state: AgentState, tools, llm) -> AgentState:
     )
     response = await llm.ainvoke(prompt)
     feedback = response.content.strip()
-    logger.info(f"[reflect] feedback={feedback!r}")
+    logger.info("[reflect] generated feedback")
     history = list(state.get("history", []))
     if history:
         history[-1]["reflection"] = feedback
