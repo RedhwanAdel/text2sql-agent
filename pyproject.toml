@@ -3,6 +3,8 @@ name = "text2sql-agent"
 version = "0.1.0"
 description = "Agentic RAG Text-to-SQL with a Reflection Agent (LangGraph + MCP + Chroma + OpenRouter)"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = [
     "langchain>=0.3.7",
     "langgraph>=0.2.45",
@@ -17,8 +19,9 @@ dependencies = [
     "streamlit>=1.39.0",
     "pandas>=2.2.3",
     "python-dotenv>=1.0.1",
-    "mcp>=1.1.0",
+    "mcp>=1.30,<2",
     "langchain-mcp-adapters>=0.0.5",
+    "sqlglot>=27.0.0",
 ]
 
 [tool.uv]
@@ -27,6 +30,11 @@ package = true
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/text2sql"]
